@@ -1,74 +1,74 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deep Decoder · 一张照片的去噪实验</title>
-<meta name="description" content="复现 ICLR 2019 Deep Decoder，逐帧回放 108 组去噪实验，检验网络宽度、停止时机与图像修补的边界。">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deep Decoder · Single-image denoising lab</title>
+<meta name="description" content="Replay 108 Deep Decoder fits and explore how network width, noise and stopping time affect image recovery. An independent reproduction of the ICLR 2019 paper.">
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css"></head>
 <body id="top"><header><div class="wrap bar"><a class="brand" href="#top"><img width="30" src="mark.svg" alt="">Deep Decoder</a>
-<nav><a href="#lab">实验台</a><a href="#method">原理</a><a href="#study">数据</a><a href="#limits">边界</a><a href="#film">短片</a></nav>
-<a class="paper" href="https://arxiv.org/abs/1810.03982" target="_blank" rel="noopener">原论文 ↗</a></div></header>
+<nav><a href="#lab">Lab</a><a href="#method">Method</a><a href="#study">Results</a><a href="#limits">Limits</a><a href="#film">Film</a></nav>
+<a class="paper" href="https://arxiv.org/abs/1810.03982" target="_blank" rel="noopener">Paper ↗</a></div></header>
 <main>
 <div class="hero wrap">
-<div><div class="eyebrow"><i></i> ICLR 2019　/　论文复现</div>
+<div><div class="eyebrow"><i></i> ICLR 2019 / REPRODUCTION</div>
 <h1>Deep <br>Decoder<span>.</span></h1>
-<h2>只看一张噪声照片，能找回多少细节？</h2>
-<p>没有预训练，也没有干净样本。把同一张照片交给三种宽度的网络，看看它们何时学会轮廓，又从哪一步开始记住噪点。</p>
-<div class="buttons"><a class="solid" href="#lab">动手做对照　↓</a><a class="outline" href="#film">▷　看实验短片</a></div>
-<div class="credit">原作　Reinhard Heckel　/　Paul Hand</div></div>
-<figure><div class="split" id="hero"><img src="out512.png" alt="512 像素的网络输出"><img class="left" src="noise512.png" alt="含噪观测"><b>含噪输入</b><b>网络输出</b><em>↔</em><input type="range" aria-label="左右拖动比较含噪输入与输出" value="30"></div>
-<figcaption><span>01　/　ASTRONAUT　 ·　512²</span><span>拖动分界线　↔</span></figcaption></figure>
+<h2>Can one noisy photo teach a network to denoise it?</h2>
+<p>No pretraining. No clean target. Fit three networks to the same photo and see when they start learning the noise.</p>
+<div class="buttons"><a class="solid" href="#lab">Explore the lab ↓</a><a class="outline" href="#film">▷ Watch the film</a></div>
+<div class="credit">Original paper by Reinhard Heckel and Paul Hand</div></div>
+<figure><div class="split" id="hero"><img src="out512.png" alt="Deep Decoder output at 512 by 512 pixels"><img class="left" src="noise512.png" alt="Noisy observation"><b>Noisy</b><b>Restored</b><em>↔</em><input type="range" aria-label="Slide to compare the noisy image and the reconstruction" value="30"></div>
+<figcaption><span>01 / ASTRONAUT  · 512²</span><span>Drag to compare ↔</span></figcaption></figure>
 </div>
-<div class="ribbon"><div class="wrap"><strong>25.41 <small>dB</small></strong><span>首图输出 PSNR<br>σ = 50，k = 64</span><strong>25,536</strong><span>可学习参数<br>约为首图 RGB 数值个数的 3.25%</span><strong>108</strong><span>主实验独立拟合<br>4 张图 × 3 档噪声 × 3 种宽度 × 3 个种子</span></div></div>
-<section id="lab" class="wrap"><div class="eyebrow">01　/　INTERACTIVE LAB</div>
-<h2>更宽的网络，总能还原得更好吗？</h2><p>先选一张图，再改变噪声 σ 和通道数 k。点选曲线或拖动时间轴，观察训练误差与原图质量如何分开变化。以下回放来自 128 × 128 实测。</p>
+<div class="ribbon"><div class="wrap"><strong>25.41 <small>dB</small></strong><span>PSNR on Astronaut<br>σ = 50, k = 64</span><strong>25,536</strong><span>Learnable parameters<br>3.25% of the 512² image’s RGB values</span><strong>108</strong><span>Independent denoising runs<br>4 images × 3 noise levels × 3 widths × 3 seeds</span></div></div>
+<section id="lab" class="wrap"><div class="eyebrow">01 / INTERACTIVE LAB</div>
+<h2>Does a wider network recover more detail?</h2><p>Pick an image, then change the noise level σ or network width k. Click the plot or scrub through the 128 × 128 reconstructions. Watch for the point where training error falls but image quality gets worse.</p>
 <div class="lab">
-<div class="controls"><div id="photos"></div><label>噪声 σ <select id="sigma"><option>15</option><option selected>50</option><option>85</option></select></label><label>宽度 k <select id="width"><option>16</option><option selected>32</option><option>64</option></select></label><label>种子 <select id="seed"><option>17</option><option>41</option><option>83</option></select></label></div>
-<div class="grid"><div><div class="split" id="compare"><img id="frame" alt="所选迭代的重建"><img class="left" id="input" alt="参考图层"><b id="ref">含噪输入</b><b>重建</b><em>↔</em><input type="range" aria-label="比较图层" value="24"></div>
-<div class="toggle" id="refs"><button class="on">含噪输入</button><button>干净原图</button><button>绝对误差 × 3</button></div></div>
-<div class="scope"><div class="metrics"><div>输出 PSNR / dB<strong id="psnr"></strong></div><div>训练 MSE<strong id="loss"></strong></div><div>参数量<strong id="count"></strong></div></div>
-<div class="legend"><span>PSNR 随迭代变化 / dB</span><span>横轴为迭代步数</span></div><svg id="plot" viewBox="0 0 520 225" role="img" aria-label="三个网络的 PSNR 实测曲线"></svg>
+<div class="controls"><div id="photos"></div><label>Noise σ <select id="sigma"><option>15</option><option selected>50</option><option>85</option></select></label><label>Width k <select id="width"><option>16</option><option selected>32</option><option>64</option></select></label><label>Seed <select id="seed"><option>17</option><option>41</option><option>83</option></select></label></div>
+<div class="grid"><div><div class="split" id="compare"><img id="frame" alt="Reconstruction at the selected training step"><img class="left" id="input" alt="Comparison layer"><b id="ref">Noisy</b><b>Output</b><em>↔</em><input type="range" aria-label="Compare image layers" value="24"></div>
+<div class="toggle" id="refs"><button class="on">Noisy input</button><button>Reference</button><button>Absolute error × 3</button></div></div>
+<div class="scope"><div class="metrics"><div>PSNR (dB)<strong id="psnr"></strong></div><div>Training MSE<strong id="loss"></strong></div><div>Parameters<strong id="count"></strong></div></div>
+<div class="legend"><span>PSNR (dB)</span><span>Training step →</span></div><svg id="plot" viewBox="0 0 520 225" role="img" aria-label="Measured PSNR across training steps for three network widths"></svg>
 <div id="keys"></div>
-<div class="play"><button id="play">▶ 回放</button><input type="range" min="0" max="26" value="26" id="time" aria-label="迭代检查点"><output id="step"></output></div>
-<div id="note"></div><button id="peak">定位峰值</button> <button id="end">回到终点</button> <button id="copy">复制实验链接</button></div></div>
-<details id="lens"><summary>放大同一个局部，比较噪声、重建与原图</summary>
-<div class="roi"><div><canvas width="128" height="128" id="target" aria-label="在原图上点选局部，可用方向键移动" tabindex="0"></canvas>点选位置</div><div><canvas width="24" height="24" id="observed"></canvas>含噪输入</div><div><canvas width="24" height="24" id="recovered"></canvas>当前重建</div><div><canvas width="24" height="24" id="truth"></canvas>干净原图</div></div>
+<div class="play"><button id="play">▶ Replay</button><input type="range" min="0" max="26" value="26" id="time" aria-label="Training checkpoint"><output id="step"></output></div>
+<div id="note"></div><button id="peak">Peak PSNR</button> <button id="end">Final step</button> <button id="copy">Copy run link</button></div></div>
+<details id="lens"><summary>Zoom in and compare the same patch across all three images</summary>
+<div class="roi"><div><canvas width="128" height="128" id="target" aria-label="Click the reference to select a patch or move it with the arrow keys" tabindex="0"></canvas>Select a patch</div><div><canvas width="24" height="24" id="observed"></canvas>Noisy input</div><div><canvas width="24" height="24" id="recovered"></canvas>Reconstruction</div><div><canvas width="24" height="24" id="truth"></canvas>Reference</div></div>
 <div id="region"></div></details>
 </div>
-<details><summary>这些数字怎样读？为什么有时含噪输入反而更清楚？</summary><p>PSNR = −10 log₁₀ MSE(输出, 原图)，以 [0,1] 为动态范围，越高越接近原图。训练只最小化对含噪观测的均方误差。观测保留越界值，仅显示时截断。误差图显示每个颜色通道的绝对差放大三倍后的结果。图像帧为 8 位无损存储，PSNR 用量化前的输出计算。27 个检查点按先密后疏的顺序回放，曲线横轴按真实步数绘制。</p>
-<p>轻噪声时，窄网络损失的纹理可能比去掉的噪声还多。峰值是用原图事后找出的最佳记录点，真实去噪时没有这个答案。下方用留出像素检验一种可操作的选择方法。</p></details>
+<details><summary>Why can the noisy photo look sharper than the reconstruction?</summary><p>We measure PSNR as −10 log₁₀ MSE(output, reference) for a unit peak value. Higher is better. Training minimizes error against the noisy observation, including values outside [0, 1]. We clip only for display. The error layer triples the absolute difference in each color channel. Frames are stored losslessly at 8 bits per channel. PSNR uses the full-precision output before quantization.</p>
+<p>With mild noise, a narrow network may erase more texture than noise. The peak button uses the clean reference to find the best of 27 recorded checkpoints. We sample more often early in training and plot each point at its actual step. Below, we test how to choose a stopping point without the reference.</p></details>
 </section>
-<div class="dark"><section class="wrap" id="method"><div class="eyebrow">02　/　THE MECHANISM</div>
-<h2>不看相邻像素，轮廓从哪里来？</h2><p>每一个位置共用同一组混合权重。空间上的联系来自上采样。调节通道权重，逐步查看一个简化层的真实数值如何变化。</p>
+<div class="dark"><section class="wrap" id="method"><div class="eyebrow">02 / THE MECHANISM</div>
+<h2>Where do edges come from?</h2><p>Every pixel shares the same channel weights. Upsampling lets neighboring pixels influence one another. Change the weight of channel A to see how the values propagate through one simplified layer.</p>
 <div class="machine"><div id="cells"></div>
-<div class="actions"><button id="animate">▶ 逐步演示</button><label>通道 A 权重　<input id="weight" type="range" min="-100" max="100" value="62">　<output id="wval"></output></label><button id="interp">双线性 ⇄ 最近邻</button></div>
+<div class="actions"><button id="animate">▶ Play sequence</button><label>Weight of A <input id="weight" type="range" min="-100" max="100" value="62"> <output id="wval"></output></label><button id="interp">Bilinear ⇄ Nearest</button></div>
 <p id="explain" aria-live="polite"></p></div>
-<div class="explain"><div><h3>01　固定随机输入</h3>从 4 × 4 × k 的随机特征开始。每轮只改变网络参数，输入始终相同。含噪照片只在计算损失时出现。</div>
-<div><h3>02　重复六层</h3>前五层把边长翻倍，最后一层保持尺寸。每层先逐点混合，再上采样、ReLU 和逐通道归一化。末端投影到 RGB 并经过 Sigmoid。</div>
-<div><h3>03　限制表示能力</h3>每层有 k² 个混合系数和 2k 个归一化参数，RGB 读出再用 3k 个。因此 N = 6k² + 15k。宽度越小，可供拟合细节和噪声的参数越少。</div></div>
+<div class="explain"><div><h3>01 / Fix the input</h3>Start with a random 4 × 4 × k tensor. Only the network parameters change during optimization. The noisy photograph enters the calculation through the loss.</div>
+<div><h3>02 / Apply six layers</h3>Each layer mixes channels at each pixel, upsamples, applies ReLU and normalizes each channel. The first five layers double the side length. The sixth keeps it fixed. A final projection and sigmoid produce RGB values.</div>
+<div><h3>03 / Limit capacity</h3>Each layer has k² mixing weights and 2k normalization parameters. The RGB projection adds 3k, giving 6k² + 15k in total. A smaller network has less capacity to fit both texture and noise.</div></div>
 </section></div>
-<section class="wrap" id="study"><div class="eyebrow">03　/　EVIDENCE</div><h2>噪声越强，胜出的网络越窄</h2>
-<p>同一张图、同一随机种子共用一份噪声。每格汇总 4 张图和 3 个种子，固定在第 1,200 步比较。选中任意模型单元格，就能回到对应的实验现场。</p>
+<section class="wrap" id="study"><div class="eyebrow">03 / EVIDENCE</div><h2>As noise rises, narrower networks win</h2>
+<p>Each cell averages four images and three seeds at step 1,200. All widths see identical noise for a given image and seed. Select a network score to replay a run with those settings.</p>
 <div class="toggle" id="metric"><button class="on">PSNR / dB</button><button>SSIM</button></div>
 <div class="scroll"><table id="scores"></table></div><p class="caption" id="definition"></p>
-<div class="story"><div><h3>看不到原图，怎么选网络？</h3><p>另做 108 次拟合。每次随机留出 1,638 个空间位置的全部颜色，只用其余像素训练。用留出位置的含噪误差，从 3 种宽度和 27 个时刻中选一对，再读取同配置全像素重训的结果。</p><p>独立零均值噪声下，对未参与拟合的位置，预期含噪误差等于干净误差加噪声方差。比较候选时常数项可抵消，但有限样本和重训仍会改变排序。</p></div>
+<div class="story"><div><h3>Can we choose a model without a clean image?</h3><p>In 108 additional fits, we hid all three color channels at 1,638 randomly chosen pixels. We compared three widths at 27 checkpoints using only the error on those held-out noisy pixels. We then evaluated the chosen width and step in the matching full-image run.</p><p>For each fixed candidate, independent zero-mean noise adds the same variance to the expected error on held-out pixels. This preserves the expected ranking. A finite sample and refitting on all pixels can still change the outcome.</p></div>
 <div id="blind"></div></div>
-<details><summary>查看 36 次选择结果和事后上界，点击图名回放所选时刻</summary><div class="scroll"><table id="choices"></table></div></details>
+<details><summary>Inspect all 36 selections and the best recorded scores. Click an image name to replay a selection.</summary><div class="scroll"><table id="choices"></table></div></details>
 </section>
-<section class="wrap" id="limits"><div class="eyebrow">04　/　STRESS TESTS</div><h2>同样少掉四分之一，为什么差这么多？</h2>
-<p>对干净图只在已知位置计算损失，PSNR 只在缺失位置计算。随机散点附近还有参照，中央连续空洞则需要推断整块内容。两种掩膜都恰好遮住 4,096 个位置。</p>
+<section class="wrap" id="limits"><div class="eyebrow">04 / STRESS TESTS</div><h2>What if the same 25% goes missing in one place?</h2>
+<p>Both masks hide exactly 4,096 pixels. We fit only the visible pixels of a clean image and score only the missing ones. Scattered gaps have nearby clues. A central hole removes those clues from its interior.</p>
 <div id="subjects" class="toggle"></div><div id="holes" class="tiles"></div>
 <p id="gap"></p>
-<h3>只替换插值方式，会发生什么？</h3><div class="tiles" id="ablate"></div><p id="why"></p>
+<h3>What changes when we replace bilinear interpolation?</h3><div class="tiles" id="ablate"></div><p id="why"></p>
 </section>
-<div class="dark"><section class="wrap" id="film"><div class="eyebrow">05　/　EXPERIMENT FILM</div><h2>一张照片，三种容量</h2><p>从含噪观测到逐步重建，再到遮挡测试。画面直接取自保存的检查点，按实验阶段剪辑，含中文字幕。</p>
-<video controls playsinline preload="none" poster="poster.jpg" src="film.mp4">请下载影片观看。</video><a class="download" href="film.mp4" download>下载实验短片 MP4　↓</a></section></div>
-<section class="wrap" id="sources"><div class="eyebrow">06　/　REPRODUCE</div><h2>核对每一个数字</h2>
+<div class="dark"><section class="wrap" id="film"><div class="eyebrow">05 / EXPERIMENT FILM</div><h2>One photo, three network widths</h2><p>Watch the reconstructions evolve, compare stopping rules and see what happens when an entire region is missing. This one-minute film uses recorded checkpoints and English captions.</p>
+<video controls playsinline preload="none" poster="poster.jpg" src="film.mp4" aria-label="One photo, three network widths">Download the video to watch it.</video><a class="download" href="film.mp4" download>Download the film (MP4) ↓</a></section></div>
+<section class="wrap" id="sources"><div class="eyebrow">06 / REPRODUCE</div><h2>Reproduce the experiments</h2>
 <h3>Deep Decoder: Concise Image Representations from Untrained Non-convolutional Networks</h3><p>Reinhard Heckel & Paul Hand · ICLR 2019</p>
-<p><a href="https://arxiv.org/pdf/1810.03982">论文 PDF ↗</a>　　 <a href="https://github.com/reinhardh/supplement_deep_decoder">作者代码 ↗</a>　　 <a href="https://scikit-image.org/docs/stable/api/skimage.data.html">样图来源 ↗</a></p>
-<p>本页为独立课程复现。沿用六层结构，缩小主实验分辨率，另测 256² 与 512²。新增留出选型与等面积遮挡实验。结果仅描述这四张样图，不能据此推断真实相机噪声上的性能。</p>
+<p class="links"><a href="https://arxiv.org/pdf/1810.03982">Paper PDF ↗</a>   <a href="https://github.com/reinhardh/supplement_deep_decoder">Authors’ code ↗</a>   <a href="https://scikit-image.org/docs/stable/api/skimage.data.html">Image sources ↗</a></p>
+<p>This independent course project follows the six-layer architecture at 128 × 128, with separate 256 × 256 and 512 × 512 runs. We added a held-out selection study and equal-area masks. Results on four images with synthetic noise cannot establish performance on real camera noise.</p>
 <div id="downloads"></div>
-<p><a href="https://github.com/xxl20221060115/deep-decoder-lab" target="_blank" rel="noopener">本项目 GitHub 仓库 ↗</a>　　 <a href="research.zip" download>复现实验材料包 ↓</a></p>
-<details><summary>协议、图像署名与复现命令</summary><p>Adam，学习率 0.01，单图单模型，无偏置 1×1 通道混合，固定均匀随机输入。中心裁切并用 Lanczos 缩放，灰度图复制到 RGB，三个通道独立加噪。运行 research/train.py 后执行 research/analyze.py 重建网页数据。详见 <a href="README.md">README</a>。</p><p>scikit-image 0.26.0 样图。Astronaut 来自 NASA（公有领域），Chelsea、Camera、Coffee 分别由 Stefan van der Walt、Lav Varshney、Rachel Michetti 以 CC0 发布。所有图表、教学动画和视频均为本项目生成。</p></details>
-</section></main><footer class="wrap">DEEP DECODER　 /　 复现实验　 <a href="#top">回到开头 ↑</a></footer>
+<p class="links"><a href="https://github.com/xxl20221060115/deep-decoder-lab" target="_blank" rel="noopener">Project repository ↗</a>   <a href="research.zip" download>Research bundle ↓</a></p>
+<details><summary>Protocol, image credits and reproduction instructions</summary><p>We fit a separate model to each observation with Adam at a learning rate of 0.01. We use bias-free 1 × 1 channel mixing and fixed uniform random inputs. We center-crop and resize with Lanczos, replicate grayscale images across RGB and add independent Gaussian noise to each channel with standard deviation σ/255. Unzip the research bundle and run research/train.py followed by research/analyze.py. See the <a href="README.md">README</a>.</p><p>The sample images come from scikit-image 0.26.0. NASA provided Astronaut (public domain). Stefan van der Walt, Lav Varshney and Rachel Michetti released Chelsea, Camera and Coffee under CC0, respectively. We generated all plots, the interactive demonstration and the film for this project.</p></details>
+</section></main><footer class="wrap">DEEP DECODER / REPRODUCTION <a href="#top">Back to top ↑</a></footer>
 <script src="data.js"></script><script src="pictures.js"></script><script src="app.js"></script></body></html>
 
 
